@@ -119,19 +119,36 @@ def find_agy() -> str | None:
 
 
 def launch_browser(playwright_instance: Any, headless: bool = True, **kwargs: Any) -> Any:
-    """Launch a Chromium browser cross-platform.
+    """Launch a Chromium browser cross-platform with low-resource flags for low-end machines.
 
     On Windows, prefers the pre-installed Microsoft Edge or Chrome channels so that
     standalone executables do not need an external Chromium download.
     On Linux, macOS, or if system channels fail, falls back to standard Chromium.
     """
+    low_resource_args = [
+        "--disable-dev-shm-usage",
+        "--disable-gpu",
+        "--no-sandbox",
+        "--disable-background-networking",
+        "--disable-default-apps",
+        "--disable-extensions",
+        "--disable-sync",
+        "--disable-translate",
+    ]
+    custom_args = list(kwargs.pop("args", []))
+    merged_args = list(dict.fromkeys(low_resource_args + custom_args))
+
     if sys.platform == "win32":
         for channel in ("msedge", "chrome"):
             try:
-                return playwright_instance.chromium.launch(channel=channel, headless=headless, **kwargs)
+                return playwright_instance.chromium.launch(
+                    channel=channel, headless=headless, args=merged_args, **kwargs
+                )
             except Exception:
                 pass
-    return playwright_instance.chromium.launch(headless=headless, **kwargs)
+    return playwright_instance.chromium.launch(
+        headless=headless, args=merged_args, **kwargs
+    )
 
 
 class Logger:
@@ -216,17 +233,23 @@ def run_streaming(
     output_file = log_path.open("w", encoding="utf-8") if log_path else None
     timed_out = False
 
-    output_queue: queue.Queue[str | None] = queue.Queue()
+    output_queue: queue.Queue[str | None] = queue.Queue(maxsize=1000)
 
     def reader() -> None:
         try:
             assert proc.stdout is not None
             for raw_line in iter(proc.stdout.readline, ""):
-                output_queue.put(raw_line)
+                try:
+                    output_queue.put(raw_line, timeout=2.0)
+                except queue.Full:
+                    pass
         except Exception:
             pass
         finally:
-            output_queue.put(None)
+            try:
+                output_queue.put(None, timeout=1.0)
+            except Exception:
+                pass
 
     reader_thread = threading.Thread(target=reader, daemon=True)
     reader_thread.start()

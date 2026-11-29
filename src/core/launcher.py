@@ -84,6 +84,15 @@ def find_browser() -> str | None:
 
 def open_browser(profile: Path, browser_bin: str | None) -> int:
     target_url = _current_url()
+    use_webview = os.environ.get("STUDIO_WEBVIEW", "").strip().lower() in {"1", "true", "yes"}
+    if use_webview:
+        try:
+            import webview
+            webview.create_window("Studio", target_url, width=1500, height=800)
+            webview.start()
+            return 0
+        except Exception:
+            pass
     if browser_bin:
         cmd = [
             browser_bin,
@@ -93,6 +102,13 @@ def open_browser(profile: Path, browser_bin: str | None) -> int:
             "--no-first-run",
             "--no-default-browser-check",
             "--disable-features=msEdgeStartupBoost",
+            "--disable-background-networking",
+            "--disable-default-apps",
+            "--disable-extensions",
+            "--disable-sync",
+            "--disable-translate",
+            "--disk-cache-size=10485760",
+            "--media-cache-size=10485760",
         ]
         return subprocess.run(cmd, check=False).returncode
     webbrowser.open(target_url)

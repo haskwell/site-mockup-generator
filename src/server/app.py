@@ -177,14 +177,20 @@ def init_db():
             if isinstance(d, sqlite3.Connection):
                 try:
                     d.execute("PRAGMA journal_mode=WAL;")
+                    d.execute("PRAGMA synchronous=NORMAL;")
                     d.execute("PRAGMA busy_timeout=5000;")
+                    d.execute("PRAGMA temp_store=MEMORY;")
+                    d.execute("PRAGMA cache_size=-8000;")
                 except Exception:
                     pass
             DB.parent.mkdir(parents=True, exist_ok=True)
             d.executescript("""CREATE TABLE IF NOT EXISTS leads(batch TEXT,handle TEXT,name TEXT DEFAULT '',phone TEXT DEFAULT '',area TEXT DEFAULT '',followers TEXT DEFAULT '',status TEXT DEFAULT 'queued',error TEXT DEFAULT '',site_path TEXT DEFAULT '',notes TEXT DEFAULT '',stage TEXT DEFAULT 'new',follow_up TEXT DEFAULT '',price TEXT DEFAULT '',qa TEXT DEFAULT '',created_at TEXT DEFAULT CURRENT_TIMESTAMP,updated_at TEXT DEFAULT CURRENT_TIMESTAMP,locked_by TEXT DEFAULT '',locked_at TEXT DEFAULT '',has_recording INTEGER DEFAULT 0,PRIMARY KEY(batch,handle));
             CREATE TABLE IF NOT EXISTS revisions(id INTEGER PRIMARY KEY AUTOINCREMENT,batch TEXT,handle TEXT,request TEXT,status TEXT DEFAULT 'pending',created_at TEXT DEFAULT CURRENT_TIMESTAMP,applied_at TEXT,backup_path TEXT DEFAULT '');
             CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY,value TEXT);
-            CREATE TABLE IF NOT EXISTS logs(id INTEGER PRIMARY KEY AUTOINCREMENT,batch TEXT,handle TEXT,status TEXT,line TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP);""")
+            CREATE TABLE IF NOT EXISTS logs(id INTEGER PRIMARY KEY AUTOINCREMENT,batch TEXT,handle TEXT,status TEXT,line TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP);
+            CREATE INDEX IF NOT EXISTS idx_leads_batch_updated ON leads(batch, updated_at DESC);
+            CREATE INDEX IF NOT EXISTS idx_revisions_batch_handle ON revisions(batch, handle);
+            CREATE INDEX IF NOT EXISTS idx_logs_batch_handle ON logs(batch, handle);""")
             try:d.execute("ALTER TABLE leads ADD COLUMN locked_by TEXT DEFAULT ''")
             except Exception:pass
             try:d.execute("ALTER TABLE leads ADD COLUMN locked_at TEXT DEFAULT ''")
@@ -372,10 +378,20 @@ def script(): return FileResponse(WEB/"script.js", media_type="application/javas
 @app.get("/assets/studio.png")
 def studio_logo(): return FileResponse(get_asset_path("assets/studio.png"))
 
+_seeded_batches: set[str] = set()
+
 @app.get("/api/state")
 def state(batch:str|None=None):
     conf=settings()
-    if not is_d1_configured() and not is_local_mode():
+    has_existing_data = False
+    try:
+        with connect() as d:
+            row = d.execute("SELECT 1 FROM leads LIMIT 1").fetchone()
+            if row:
+                has_existing_data = True
+    except Exception:
+        pass
+    if not is_d1_configured() and not is_local_mode() and not has_existing_data:
         return {
             "batch": dt.date.today().isoformat(),
             "batches": [dt.date.today().isoformat()],
@@ -395,7 +411,12 @@ def state(batch:str|None=None):
             for r in d.execute("SELECT DISTINCT batch FROM leads").fetchall():
                 db_batches.add(r["batch"])
     except Exception:pass
-    disk_batches=set(p.name for p in base.iterdir() if p.is_dir()) if base.exists() else set()
+    disk_batches=set()
+    try:
+        if base.exists():
+            disk_batches = {p.name for p in base.iterdir() if p.is_dir()}
+    except OSError:
+        pass
     batches=sorted(db_batches | disk_batches,reverse=True)
     if not batch:
         dates=[]
@@ -411,8 +432,8 @@ def state(batch:str|None=None):
     if batch not in batches:batches.insert(0,batch)
     root=base/batch
     # Existing CLI-built batches predate the dashboard database. Discover them
-    # on selection and seed lead rows without modifying any site files.
-    if root.is_dir():
+    # on selection and seed lead rows without modifying any site files (once per batch).
+    if root.is_dir() and batch not in _seeded_batches:
         try:
             with connect() as d:
                 existing_handles = {r["handle"] for r in d.execute("SELECT handle FROM leads WHERE batch=?", (batch,)).fetchall()}
@@ -439,6 +460,7 @@ def state(batch:str|None=None):
                     existing_handles.add(handle)
                 if to_insert:
                     d.executemany("INSERT OR IGNORE INTO leads(batch,handle,name,phone,area,followers,status,site_path,qa) VALUES(?,?,?,?,?,?,?,?,?)", to_insert)
+            _seeded_batches.add(batch)
         except Exception:
             pass
     leads = []
@@ -448,6 +470,7 @@ def state(batch:str|None=None):
             leads=[dict(r) for r in d.execute("SELECT * FROM leads WHERE batch=? ORDER BY updated_at DESC,handle",(batch,))]
     except Exception:
         d1_err = True
+    rec_updates = []
     for l in leads:
         has_rec = bool(l.get("has_recording"))
         if not has_rec:
@@ -455,10 +478,18 @@ def state(batch:str|None=None):
             rec_dir = root / h / "recordings"
             if rec_dir.is_dir():
                 try:
-                    has_rec = any(f.suffix.lower() in {".webm", ".mp4"} for f in rec_dir.iterdir() if f.is_file())
+                    if any(f.suffix.lower() in {".webm", ".mp4"} for f in rec_dir.iterdir() if f.is_file()):
+                        has_rec = True
+                        rec_updates.append((1, batch, h))
                 except OSError:
                     pass
         l["has_recording"] = 1 if has_rec else 0
+    if rec_updates:
+        try:
+            with connect() as d:
+                d.executemany("UPDATE leads SET has_recording=? WHERE batch=? AND handle=?", rec_updates)
+        except Exception:
+            pass
     a=REPO/"config/accounts.txt"; auth=REPO/"config/auth.json"
     return {"batch":batch,"batches":batches,"settings":conf,"leads":leads,"accounts":a.read_text(encoding="utf-8") if a.exists() else "","auth_exists":auth.exists(),"auth_mtime":dt.datetime.fromtimestamp(auth.stat().st_mtime).isoformat(timespec="minutes") if auth.exists() else "","local_mode":is_local_mode(),"d1_offline":is_local_mode() or d1_err,"needs_setup":False}
 
@@ -784,12 +815,51 @@ async def save_recording(handle:str,request:Request,batch:str|None=None,screen:s
         if not has_site and is_r2_configured():
             has_site=has_r2_site(batch,handle)
     if not has_site:raise HTTPException(404,"Site not found")
-    data=await request.body()
-    if not data:raise HTTPException(400,"Recording is empty")
     recordings=account/"recordings";recordings.mkdir(parents=True,exist_ok=True)
     filename=f"{handle}-{screen}.{extension}"
     path=recordings/filename
-    path.write_bytes(data)
+    part_path=recordings/f"{filename}.part"
+    total_bytes = 0
+    max_recording_size = 150 * 1024 * 1024  # 150MB cap
+    try:
+        with open(part_path, "wb") as f:
+            streamed = False
+            if hasattr(request, "stream") and callable(request.stream):
+                try:
+                    stream_obj = request.stream()
+                    if hasattr(stream_obj, "__aiter__"):
+                        async for chunk in stream_obj:
+                            total_bytes += len(chunk)
+                            if total_bytes > max_recording_size:
+                                raise HTTPException(413, "Recording exceeds maximum size limit (150MB)")
+                            f.write(chunk)
+                        streamed = True
+                except (TypeError, AttributeError):
+                    streamed = False
+            if not streamed or total_bytes == 0:
+                if hasattr(request, "body"):
+                    body_val = request.body()
+                    if asyncio.iscoroutine(body_val):
+                        body_val = await body_val
+                    if body_val:
+                        if len(body_val) > max_recording_size:
+                            raise HTTPException(413, "Recording exceeds maximum size limit (150MB)")
+                        total_bytes = len(body_val)
+                        f.seek(0)
+                        f.write(body_val)
+                        f.truncate()
+        if total_bytes == 0:
+            if part_path.exists():
+                part_path.unlink()
+            raise HTTPException(400, "Recording is empty")
+        part_path.replace(path)
+    except Exception:
+        if part_path.exists():
+            try:
+                part_path.unlink()
+            except Exception:
+                pass
+        raise
     with connect() as d:
         d.execute(
             """UPDATE leads 
@@ -985,10 +1055,14 @@ def delete_leads(b:BulkInput,batch:str|None=None):
         if b.mode=="folder":
             if account.exists():shutil.rmtree(account)
         elif site.is_relative_to(account) and site.exists():shutil.rmtree(site)
-        if b.mode == "folder":
-            delete_lead_assets(batch,handle)
-        else:
-            delete_site_assets(batch,handle)
+        try:
+            if b.mode == "folder":
+                delete_lead_assets(batch,handle)
+            else:
+                delete_site_assets(batch,handle)
+        except Exception as exc:
+            import logging
+            logging.getLogger("uvicorn.error").warning("Cloud asset deletion failed for %s/%s: %s", batch, handle, exc)
         with connect() as d:
             d.execute("DELETE FROM leads WHERE batch=? AND handle=?",(batch,handle))
             d.execute("DELETE FROM revisions WHERE batch=? AND handle=?",(batch,handle))
@@ -1023,8 +1097,14 @@ def export_leads(batch:str|None=None):
         writer.writerow(vals)
     return Response(output.getvalue(),media_type="text/csv",headers={"Content-Disposition":f'attachment; filename="leads-{batch}.csv"'})
 
+ALLOWED_STAGES = {"new", "built", "recorded", "sent", "replied", "won", "lost"}
+
 @app.put("/api/lead/{handle}")
 def edit_lead(handle:str,b:LeadEdit,batch:str|None=None):
+    st = (b.stage or "new").strip().lower()
+    if st not in ALLOWED_STAGES:
+        raise HTTPException(400, f"Invalid stage: {st}. Must be one of {sorted(ALLOWED_STAGES)}")
+    b.stage = st
     handle=clean_handle(handle);batch=clean_batch(batch or selected_batch);data=root_for(batch)/handle/f"{handle}_data"/"business_data.json"
     with connect() as d:d.execute("UPDATE leads SET name=?,phone=?,area=?,followers=?,notes=?,stage=?,follow_up=?,price=?,updated_at=CURRENT_TIMESTAMP WHERE batch=? AND handle=?",(b.name,b.phone,b.area,b.followers,b.notes,b.stage,b.follow_up,b.price,batch,handle))
     data.parent.mkdir(parents=True,exist_ok=True)
@@ -1309,7 +1389,7 @@ def preview(batch:str,handle:str,path:str="index.html"):
     raise HTTPException(404,"Not found")
 
 @app.get("/media/{batch}/{handle}/{path:path}")
-def media(batch:str,handle:str,path:str):
+def media(batch:str,handle:str,path:str,request:Request=None):
     handle=clean_handle(handle);batch=clean_batch(batch)
     clean_path=Path(path).as_posix().lstrip("/")
     if ".." in Path(clean_path).parts or clean_path.startswith("/"):
@@ -1318,6 +1398,15 @@ def media(batch:str,handle:str,path:str):
     target=(base/clean_path).resolve()
     local_exists=target.is_file() and target.is_relative_to(base)
     headers={"Cache-Control":"private, no-cache"}
+    if local_exists and request is not None:
+        try:
+            stat = target.stat()
+            etag = f'"{int(stat.st_mtime)}-{stat.st_size}"'
+            headers["ETag"] = etag
+            if request.headers.get("if-none-match") == etag:
+                return Response(status_code=304, headers=headers)
+        except OSError:
+            pass
     if is_r2_configured():
         r2_key=f"{batch}/{handle}/media/{clean_path}"
         if local_exists:
@@ -1337,6 +1426,11 @@ def media(batch:str,handle:str,path:str):
             obj=get_r2_object(r2_key)
             if obj:
                 body,ct=obj
+                try:
+                    if target.resolve().is_relative_to(base.resolve()):
+                        target.parent.mkdir(parents=True,exist_ok=True)
+                        target.write_bytes(body)
+                except Exception:pass
                 return Response(content=body,media_type=ct,headers=headers)
     if local_exists:
         return FileResponse(target,headers=headers)

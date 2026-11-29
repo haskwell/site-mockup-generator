@@ -415,7 +415,7 @@ function hue(s) {
 const initial = (l) =>
   ((l.name || l.handle || "?").trim()[0] || "?").toUpperCase();
 const avatarHtml = (l, style = "") =>
-  `<div class="avatar" style="${style || `background:hsl(${hue(l.handle)} 45% 40%)`}">${esc(initial(l))}<img src="/media/${enc(S.st.batch)}/${enc(l.handle)}/pfp.jpg" alt="" onerror="this.remove()" draggable="false" /></div>`;
+  `<div class="avatar" style="${style || `background:hsl(${hue(l.handle)} 45% 40%)`}">${esc(initial(l))}<img src="/media/${enc(S.st.batch)}/${enc(l.handle)}/pfp.jpg" alt="" loading="lazy" decoding="async" onerror="this.remove()" draggable="false" /></div>`;
 const stageOf = (l) => (STAGES.includes(l.stage) ? l.stage : "new");
 let dlgRes = null;
 function dlg(title, body, buttons) {
@@ -3096,8 +3096,8 @@ $("#palq").addEventListener("input", () => {
   palIdx = 0;
   drawPalette();
 });
-$("#q").addEventListener("input", render);
-$("#q-clients")?.addEventListener("input", renderClients);
+$("#q").addEventListener("input", debounce(render, 120));
+$("#q-clients")?.addEventListener("input", debounce(renderClients, 120));
 $("#batch").addEventListener("change", async () => {
   const b = $("#batch").value;
   S.sel = "";
@@ -3218,24 +3218,49 @@ document.addEventListener("drop", (e) => {
 });
 
 /* live activity */
-function addLog(x) {
-  const el = document.createElement("div");
-  el.className = "logline";
-  el.innerHTML = `<span class="muted">${esc((x.time || "").split("T")[1] || "")}</span> <b>${esc(x.handle || "batch")}</b> <span class="muted">${esc(x.status)}</span> ${esc(x.line)}`;
+const _pendingLogs = [];
+let _logRafId = null;
+
+function _flushLogBatch() {
+  _logRafId = null;
+  if (!_pendingLogs.length) return;
   const box = $("#logs");
-  box.append(el);
-  while (box.children.length > 500) {
-    box.firstElementChild.remove();
+  const revbox = $("#revisionlogs");
+  const studioOpen = $("#studio") && !$("#studio").hidden;
+  const frag = document.createDocumentFragment();
+  const revFrag = document.createDocumentFragment();
+
+  for (const { item, isSel } of _pendingLogs) {
+    const el = document.createElement("div");
+    el.className = "logline";
+    el.innerHTML = `<span class="muted">${esc((item.time || "").split("T")[1] || "")}</span> <b>${esc(item.handle || "batch")}</b> <span class="muted">${esc(item.status)}</span> ${esc(item.line)}`;
+    frag.append(el);
+    if (isSel && studioOpen) {
+      revFrag.append(el.cloneNode(true));
+    }
   }
-  box.scrollTop = box.scrollHeight;
-  if (x.handle === S.sel && !$("#studio").hidden) {
-    const revbox = $("#revisionlogs");
-    const revisionLine = el.cloneNode(true);
-    revbox.append(revisionLine);
+  _pendingLogs.length = 0;
+
+  if (box) {
+    box.append(frag);
+    while (box.children.length > 500) {
+      box.firstElementChild.remove();
+    }
+    box.scrollTop = box.scrollHeight;
+  }
+  if (revbox && revFrag.children.length) {
+    revbox.append(revFrag);
     while (revbox.children.length > 500) {
       revbox.firstElementChild.remove();
     }
     revbox.scrollTop = revbox.scrollHeight;
+  }
+}
+
+function addLog(x) {
+  _pendingLogs.push({ item: x, isSel: x.handle === S.sel });
+  if (!_logRafId) {
+    _logRafId = requestAnimationFrame(_flushLogBatch);
   }
   if (x.batch === S.st.batch) {
     if (x.status !== "log") {

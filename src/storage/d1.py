@@ -247,12 +247,20 @@ def is_local_mode() -> bool:
         return False
     try:
         db_file = Path(os.environ.get("DASHBOARD_DB", REPO / "dashboard.sqlite3"))
+        if not db_file.is_file():
+            # Check if app module has configured DB
+            app_mod = sys.modules.get("src.server.app")
+            if app_mod and hasattr(app_mod, "DB") and Path(app_mod.DB).is_file():
+                db_file = Path(app_mod.DB)
         if db_file.is_file():
-            with sqlite3.connect(db_file, timeout=2) as conn:
+            conn = sqlite3.connect(db_file, timeout=2)
+            try:
                 conn.row_factory = sqlite3.Row
                 row = conn.execute("SELECT value FROM settings WHERE key='local_mode'").fetchone()
                 if row:
                     return bool(json.loads(row["value"]))
+            finally:
+                conn.close()
     except Exception:
         pass
     return False
@@ -262,10 +270,15 @@ def set_local_mode(enabled: bool) -> None:
     """Manually persist local mode toggle in local SQLite settings."""
     try:
         db_file = Path(os.environ.get("DASHBOARD_DB", REPO / "dashboard.sqlite3"))
+        if not db_file.is_file():
+            app_mod = sys.modules.get("src.server.app")
+            if app_mod and hasattr(app_mod, "DB"):
+                db_file = Path(app_mod.DB)
         if not enabled and not db_file.is_file():
             return
         db_file.parent.mkdir(parents=True, exist_ok=True)
-        with sqlite3.connect(db_file, timeout=5) as conn:
+        conn = sqlite3.connect(db_file, timeout=5)
+        try:
             conn.execute("CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT)")
             conn.execute(
                 "INSERT INTO settings(key, value) VALUES('local_mode', ?) "
@@ -273,6 +286,8 @@ def set_local_mode(enabled: bool) -> None:
                 (json.dumps(enabled),),
             )
             conn.commit()
+        finally:
+            conn.close()
     except Exception:
         pass
 
@@ -542,8 +557,8 @@ def get_db_connection(local_db_path: Path | None = None) -> D1Connection | Closi
         conn = sqlite3.connect(db_file, timeout=15, factory=ClosingLocalConnection)
         conn.row_factory = sqlite3.Row
         try:
-            conn.execute("PRAGMA journal_mode=WAL;")
             conn.execute("PRAGMA busy_timeout=5000;")
+            conn.execute("PRAGMA synchronous=NORMAL;")
         except Exception:
             pass
         return conn

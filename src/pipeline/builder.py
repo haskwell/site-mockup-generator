@@ -28,6 +28,15 @@ from src.storage.r2 import is_r2_configured, upload_lead_assets, upload_lead_med
 REPO = REPO_ROOT
 
 
+def _pipeline_cmd(python_bin: str, subcmd: str, filename: str) -> list[str]:
+    """Resolve subprocess invocation whether running from source or frozen package."""
+    main_script = REPO / "main.py"
+    if main_script.is_file():
+        return [python_bin, str(main_script), subcmd]
+    fallback = REPO / "src" / "pipeline" / filename
+    return [python_bin, str(fallback)]
+
+
 def validate_site(site: Path) -> list[str]:
     from html.parser import HTMLParser
     index = site / "index.html"
@@ -132,10 +141,12 @@ def process_account(user: str, root: Path, python: str, force: bool, logger: Log
 
     python_bin = os.environ.get("PIPELINE_PYTHON") or python
     log("INFO", f"{user}: scraping...")
-    scraper_command = [python_bin, str(REPO / "src/scraper.py"), user,
-                       "--max-posts", str(options.get("max_posts", 18)),
-                       "--attempts", str(options.get("attempts", 3)),
-                       "--auth", str(options.get("auth_path", REPO / "config/auth.json"))]
+    scraper_command = _pipeline_cmd(python_bin, "scraper", "scraper.py") + [
+        user,
+        "--max-posts", str(options.get("max_posts", 18)),
+        "--attempts", str(options.get("attempts", 3)),
+        "--auth", str(options.get("auth_path", REPO / "config/auth.json")),
+    ]
     if options.get("captions", True): scraper_command.append("--captions")
     if options.get("headed", False): scraper_command.append("--headed")
     if options.get("rescrape", False): scraper_command.append("--force")
@@ -146,12 +157,15 @@ def process_account(user: str, root: Path, python: str, force: bool, logger: Log
         return 1
     creds_opt = options.get("credentials")
     creds_file = Path(creds_opt).resolve() if creds_opt and Path(creds_opt).is_file() else (REPO / "config/creds.json").resolve()
-    sheet_command = [python_bin, str(REPO / "src/update_sheet.py"), str(data / "business_data.json"),
-                     "--credentials", str(creds_file),
-                     "--sheet-name", str(options.get("sheet_name", "websites"))]
+    sheet_command = _pipeline_cmd(python_bin, "sheets", "sheets.py") + [
+        str(data / "business_data.json"),
+        "--credentials", str(creds_file),
+        "--sheet-name", str(options.get("sheet_name", "websites")),
+    ]
     if scrape_only:
-        summary_command = [python_bin, str(REPO / "src/profile_summary.py"),
-                           str(data / "profile_data.json"), str(data / "business_data.json")]
+        summary_command = _pipeline_cmd(python_bin, "summary", "summary.py") + [
+            str(data / "profile_data.json"), str(data / "business_data.json")
+        ]
         rc, _ = run_streaming(summary_command, REPO, logger, cancel_event=cancel_event)
         if rc:
             status("failed", "Profile summary extraction failed")
@@ -184,7 +198,10 @@ def process_account(user: str, root: Path, python: str, force: bool, logger: Log
     if not (data / "profile_data.json").is_file():
         log("ERROR", f"{user}: no profile_data.json")
         return 1
-    steps = [] if options.get("preserve_summary") and (data / "business_data.json").is_file() else [([python_bin, str(REPO / "src/profile_summary.py"), str(data / "profile_data.json"), str(data / "business_data.json")], "profile summary extraction failed")]
+    summary_cmd = _pipeline_cmd(python_bin, "summary", "summary.py") + [
+        str(data / "profile_data.json"), str(data / "business_data.json")
+    ]
+    steps = [] if options.get("preserve_summary") and (data / "business_data.json").is_file() else [(summary_cmd, "profile summary extraction failed")]
     for command, error in steps:
         rc, _ = run_streaming(command, REPO, logger, cancel_event=cancel_event)
         if rc:
@@ -225,7 +242,10 @@ def process_account(user: str, root: Path, python: str, force: bool, logger: Log
         restore_backup(site, backup)
         return 1
 
-    rc, _ = run_streaming([python_bin, str(REPO / "src/design.py"), user, "--output", str(account / "DESIGN.md")], REPO, logger, cancel_event=cancel_event)
+    design_cmd = _pipeline_cmd(python_bin, "design", "design.py") + [
+        user, "--output", str(account / "DESIGN.md")
+    ]
+    rc, _ = run_streaming(design_cmd, REPO, logger, cancel_event=cancel_event)
     if rc:
         log("ERROR", f"{user}: design direction generation failed")
         restore_backup(site, backup)
