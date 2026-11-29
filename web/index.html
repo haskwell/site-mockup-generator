@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light" data-palette="ocean">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
@@ -9,21 +9,21 @@
     <link
       rel="preload"
       as="style"
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=DM+Sans:ital,opsz,wght@0,9..40,400..800;1,9..40,400..800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=DM+Sans:ital,opsz,wght@0,9..40,500..800;1,9..40,500..800&display=swap"
     />
     <link
       rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=DM+Sans:ital,opsz,wght@0,9..40,400..800;1,9..40,400..800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=DM+Sans:ital,opsz,wght@0,9..40,500..800;1,9..40,500..800&display=swap"
       media="print"
       onload="this.media = 'all'"
     />
     <noscript>
       <link
         rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=DM+Sans:ital,opsz,wght@0,9..40,400..800;1,9..40,400..800&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=DM+Sans:ital,opsz,wght@0,9..40,500..800;1,9..40,500..800&display=swap"
       />
     </noscript>
-    <link rel="stylesheet" href="styles.css?v=2" />
+    <link rel="stylesheet" href="styles.css?v=6" />
     <script>
       try {
         if (sessionStorage.getItem("studio_auth_user")) {
@@ -48,7 +48,7 @@
           </div>
           <div class="auth-brand-text">
             <h1 class="auth-title" id="auth-title">Studio</h1>
-            <p class="auth-sub">Enter credentials to unlock dashboard</p>
+            <p class="auth-sub">Enter credentials to unlock console</p>
           </div>
         </div>
 
@@ -81,22 +81,22 @@
 
           <div class="auth-err" id="auth-err" hidden role="alert"></div>
 
-          <button type="submit" class="auth-btn" id="auth-btn">Sign In</button>
+          <button type="submit" class="auth-btn primary" id="auth-btn">
+            Sign In
+          </button>
         </form>
       </div>
     </div>
 
     <div class="app">
-      <!-- Linear-style Persistent Sidebar -->
+      <!-- Persistent Hardware Sidebar -->
       <aside class="sidebar" aria-label="Main Navigation">
         <div class="sidebar-brand">
           <div class="brand-icon">
             <img src="/assets/studio.png" alt="Studio" />
           </div>
           <div class="brand-info">
-            <div class="brand-title">
-              STUDIO <span class="brand-badge">PROD</span>
-            </div>
+            <div class="brand-title">Studio</div>
             <div class="brand-sub">Instagram → Websites</div>
           </div>
         </div>
@@ -126,10 +126,10 @@
             aria-label="Clients"
           >
             <svg class="i" viewBox="0 0 24 24">
-              <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-              <circle cx="8.5" cy="7" r="4" />
-              <line x1="20" y1="8" x2="20" y2="14" />
-              <line x1="23" y1="11" x2="17" y2="11" />
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+              <circle cx="9" cy="7" r="4" />
+              <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+              <path d="M16 3.13a4 4 0 0 1 0 7.75" />
             </svg>
             <span>Clients</span>
             <span class="nav-count" id="count-clients">0</span>
@@ -145,19 +145,11 @@
               <path d="M6 3l14 9-14 9z" />
             </svg>
             <span>Batch Studio</span>
-            <span class="nav-dot" id="dot-batch"></span>
+            <span class="nav-dot" id="dot-batch" aria-hidden="true"></span>
           </button>
         </nav>
 
         <div class="sidebar-footer">
-          <button class="nav-item" data-act="palette" aria-label="Quick search">
-            <svg class="i" viewBox="0 0 24 24">
-              <circle cx="11" cy="11" r="7" />
-              <path d="M20 20l-4-4" />
-            </svg>
-            <span>Search</span>
-            <span class="kbd">Ctrl K</span>
-          </button>
           <button
             class="nav-item"
             data-act="view"
@@ -205,7 +197,7 @@
 
       <!-- Main Application Surface -->
       <main class="main">
-        <!-- Compact Top Bar -->
+        <!-- Top Console Bar -->
         <header class="top">
           <div class="top-title-wrap">
             <h1 class="top-title" id="viewtitle">Pipeline</h1>
@@ -215,11 +207,7 @@
           </div>
           <div class="spacer"></div>
           <button class="searchtrigger" data-act="palette">
-            <svg
-              class="i"
-              viewBox="0 0 24 24"
-              style="width: 14px; height: 14px"
-            >
+            <svg class="i" viewBox="0 0 24 24">
               <circle cx="11" cy="11" r="7" />
               <path d="M20 20l-4-4" />
             </svg>
@@ -227,11 +215,7 @@
             <span class="kbd">Ctrl K</span>
           </button>
           <div class="batch-select-wrap" title="Current batch date">
-            <svg
-              class="i"
-              viewBox="0 0 24 24"
-              style="width: 13px; height: 13px"
-            >
+            <svg class="i" viewBox="0 0 24 24">
               <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
               <line x1="16" y1="2" x2="16" y2="6" />
               <line x1="8" y1="2" x2="8" y2="6" />
@@ -247,19 +231,13 @@
           <span class="pill" id="jobpill">
             <span class="dot"></span><span id="jobtext">Ready</span>
           </span>
-          <span
-            class="pill run"
-            id="syncpill"
-            hidden
-            style="border-color: var(--accent); color: var(--accent)"
-          >
-            <span class="dot" style="background: var(--accent)"></span
-            ><span id="synctext">Syncing…</span>
+          <span class="pill run sync" id="syncpill" hidden>
+            <span class="dot"></span><span id="synctext">Syncing…</span>
           </span>
         </header>
 
         <div id="offlinebanner" hidden>
-          <svg class="i" viewBox="0 0 24 24" style="width: 15px; height: 15px">
+          <svg class="i" viewBox="0 0 24 24">
             <circle cx="12" cy="12" r="10" />
             <line x1="12" y1="16" x2="12" y2="12" />
             <line x1="12" y1="8" x2="12.01" y2="8" />
@@ -275,19 +253,15 @@
           <div class="due-banner" id="due" hidden></div>
           <div class="toolbar">
             <div class="q-wrap">
-              <svg
-                class="i"
-                viewBox="0 0 24 24"
-                style="width: 14px; height: 14px"
-              >
+              <svg class="i" viewBox="0 0 24 24">
                 <circle cx="11" cy="11" r="7" />
                 <path d="M20 20l-4-4" />
               </svg>
               <input
                 class="q"
                 id="q"
-                placeholder="Search leads…"
-                aria-label="Search leads"
+                placeholder="Filter leads…"
+                aria-label="Filter leads"
               />
             </div>
             <div class="chips" id="statuschips"></div>
@@ -357,11 +331,7 @@
 
             <div class="clients-toolbar">
               <div class="q-wrap">
-                <svg
-                  class="i"
-                  viewBox="0 0 24 24"
-                  style="width: 14px; height: 14px"
-                >
+                <svg class="i" viewBox="0 0 24 24">
                   <circle cx="11" cy="11" r="7" />
                   <path d="M20 20l-4-4" />
                 </svg>
@@ -395,7 +365,7 @@
                     <th>Live Website</th>
                     <th>Site Files</th>
                     <th>Last Update</th>
-                    <th style="width: 140px">Actions</th>
+                    <th class="col-actions-th">Actions</th>
                   </tr>
                 </thead>
                 <tbody id="clients-tbody"></tbody>
@@ -415,9 +385,9 @@
         <section class="view" id="view-batch" hidden>
           <div class="batchgrid">
             <div class="card2">
-              <div>
+              <div class="card2-head">
                 <h2>Accounts</h2>
-                <div class="muted" style="font-size: 12px; margin-top: 4px">
+                <div class="sec-sub muted">
                   Paste Instagram handles or profile URLs, one per line. Use #
                   for notes.
                 </div>
@@ -429,7 +399,7 @@
               ></textarea>
               <div class="opts">
                 <label class="opt">
-                  <input type="checkbox" id="force" />
+                  <input type="checkbox" id="force" class="switch" />
                   <span
                     >Force rebuild<small
                       >Rebuild sites that already exist</small
@@ -437,7 +407,7 @@
                   >
                 </label>
                 <label class="opt">
-                  <input type="checkbox" id="rescrape" />
+                  <input type="checkbox" id="rescrape" class="switch" />
                   <span
                     >Re-scrape Instagram<small
                       >Fetch fresh bio, posts and photos from Instagram</small
@@ -445,7 +415,7 @@
                   >
                 </label>
                 <label class="opt">
-                  <input type="checkbox" id="scrape-only" />
+                  <input type="checkbox" id="scrape-only" class="switch" />
                   <span
                     >Scrape only<small
                       >Save to Google Sheets without generating website
@@ -454,33 +424,19 @@
                   >
                 </label>
               </div>
-              <div
-                style="
-                  display: flex;
-                  gap: 8px;
-                  flex-wrap: wrap;
-                  align-items: center;
-                "
-              >
+              <div class="btn-row">
                 <button class="primary" data-act="run">
                   <svg class="i" viewBox="0 0 24 24">
                     <path d="M6 3l14 9-14 9z" />
                   </svg>
-                  <span>Run pipeline</span>
+                  <span>Run batch</span>
                 </button>
                 <button data-act="saveAccounts">Save list</button>
                 <button class="danger" id="cancel" data-act="cancel" hidden>
                   Cancel run
                 </button>
               </div>
-              <div
-                style="
-                  display: flex;
-                  gap: 8px;
-                  margin-top: 4px;
-                  flex-wrap: wrap;
-                "
-              >
+              <div class="btn-row btn-row-sub">
                 <button class="sm ghost" data-act="importPick">
                   Import .txt
                 </button>
@@ -492,13 +448,9 @@
             </div>
 
             <div class="card2">
-              <div>
+              <div class="card2-head">
                 <h2>Live generation run</h2>
-                <div
-                  class="muted"
-                  id="runsummary"
-                  style="font-size: 12px; margin-top: 4px"
-                >
+                <div class="sec-sub muted" id="runsummary">
                   No activity yet.
                 </div>
               </div>
@@ -506,14 +458,7 @@
               <div id="runs"></div>
               <details class="logs">
                 <summary>Run logs / Detailed output</summary>
-                <div
-                  style="
-                    display: flex;
-                    justify-content: space-between;
-                    align-items: center;
-                    margin: 8px 0;
-                  "
-                >
+                <div class="logs-toolbar">
                   <div class="logtools" aria-label="Terminal text size">
                     <button
                       class="sm ghost"
@@ -553,16 +498,20 @@
         <!-- VIEW 3: Settings -->
         <section class="view" id="view-settings" hidden>
           <div class="sec">
-            <h2>Appearance</h2>
-            <div class="muted" style="font-size: 12px; margin-bottom: 6px">
-              Select accent color palette and appearance theme.
+            <div class="sec-head">
+              <h2>Appearance</h2>
+              <div class="sec-sub muted">
+                Select accent color palette and hardware finish.
+              </div>
             </div>
-            <div class="field">Color palette</div>
+            <div class="field-label">Color palette</div>
             <div class="swatches" id="swatches"></div>
           </div>
 
           <div class="sec">
-            <h2>Workspace configuration</h2>
+            <div class="sec-head">
+              <h2>Workspace configuration</h2>
+            </div>
             <div class="sgrid">
               <label class="field">Websites root<input id="sroot" /></label>
               <label class="field">agy model<input id="smodel" /></label>
@@ -596,27 +545,28 @@
                 >Preferred browser command<input id="sbrowser"
               /></label>
             </div>
-            <div
-              style="display: flex; gap: 20px; flex-wrap: wrap; margin-top: 6px"
-            >
+            <div class="opts-inline">
               <label class="opt"
-                ><input id="scaptions" type="checkbox" /> Fetch post
-                captions</label
+                ><input id="scaptions" type="checkbox" class="switch" />
+                <span>Fetch post captions</span></label
               >
               <label class="opt"
-                ><input id="sheaded" type="checkbox" /> Show scraper
-                browser</label
+                ><input id="sheaded" type="checkbox" class="switch" />
+                <span>Show scraper browser</span></label
               >
               <label class="opt"
-                ><input id="ssync" type="checkbox" /> Sync Google Sheets after
-                build</label
+                ><input id="ssync" type="checkbox" class="switch" />
+                <span>Sync Google Sheets after build</span></label
               >
               <label class="opt"
-                ><input id="slocalmode" type="checkbox" /> Offline / Local mode
-                (use local SQLite &amp; local storage)</label
+                ><input id="slocalmode" type="checkbox" class="switch" />
+                <span
+                  >Offline / Local mode (use local SQLite &amp; local
+                  storage)</span
+                ></label
               >
             </div>
-            <div style="margin-top: 10px">
+            <div class="btn-row">
               <button class="primary" data-act="saveSettings">
                 Save settings
               </button>
@@ -624,58 +574,97 @@
           </div>
 
           <div class="sec">
-            <h2>Cloudflare &amp; Cloud Storage</h2>
-            <div class="muted" style="font-size: 12px; margin-bottom: 12px">
-              Configure Cloudflare D1 database and R2 object storage credentials. These are saved to your local .env file.
+            <div class="sec-head">
+              <h2>Cloudflare &amp; Cloud Storage</h2>
+              <div class="sec-sub muted">
+                Configure Cloudflare D1 database and R2 object storage
+                credentials. These are saved to your local .env file.
+              </div>
             </div>
             <div class="sgrid">
-              <label class="field">Cloudflare Account ID*<input id="cf-account-id" placeholder="e.g. 7a8b9c..." autocomplete="off" /></label>
-              <label class="field">D1 Database ID*<input id="cf-database-id" placeholder="e.g. xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" autocomplete="off" /></label>
-              <label class="field">Cloudflare API Token*<input id="cf-api-token" type="password" placeholder="Leave blank to keep existing token" autocomplete="off" /></label>
-              <label class="field">Team Member Name<input id="cf-team-member" placeholder="Your name for lead locking" autocomplete="off" /></label>
-              <label class="field">R2 Bucket Name<input id="cf-r2-bucket" placeholder="e.g. websites" autocomplete="off" /></label>
-              <label class="field">R2 Access Key ID<input id="cf-r2-access" placeholder="R2 Access Key" autocomplete="off" /></label>
-              <label class="field">R2 Secret Access Key<input id="cf-r2-secret" type="password" placeholder="Leave blank to keep existing secret" autocomplete="off" /></label>
+              <label class="field"
+                >Cloudflare Account ID*<input
+                  id="cf-account-id"
+                  placeholder="e.g. 7a8b9c..."
+                  autocomplete="off"
+              /></label>
+              <label class="field"
+                >D1 Database ID*<input
+                  id="cf-database-id"
+                  placeholder="e.g. xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+                  autocomplete="off"
+              /></label>
+              <label class="field"
+                >Cloudflare API Token*<input
+                  id="cf-api-token"
+                  type="password"
+                  placeholder="Leave blank to keep existing token"
+                  autocomplete="off"
+              /></label>
+              <label class="field"
+                >Team Member Name<input
+                  id="cf-team-member"
+                  placeholder="Your name for lead locking"
+                  autocomplete="off"
+              /></label>
+              <label class="field"
+                >R2 Bucket Name<input
+                  id="cf-r2-bucket"
+                  placeholder="e.g. websites"
+                  autocomplete="off"
+              /></label>
+              <label class="field"
+                >R2 Access Key ID<input
+                  id="cf-r2-access"
+                  placeholder="R2 Access Key"
+                  autocomplete="off"
+              /></label>
+              <label class="field"
+                >R2 Secret Access Key<input
+                  id="cf-r2-secret"
+                  type="password"
+                  placeholder="Leave blank to keep existing secret"
+                  autocomplete="off"
+              /></label>
             </div>
-            <div id="cf-status-msg" style="margin-top: 8px; font-size: 13px; font-weight: 500;" hidden></div>
-            <div style="display: flex; gap: 10px; margin-top: 12px">
-              <button class="primary" id="btn-save-credentials" data-act="saveCredentials">Test &amp; Save Credentials</button>
+            <div id="cf-status-msg" class="cf-status" hidden></div>
+            <div class="btn-row">
+              <button
+                class="primary"
+                id="btn-save-credentials"
+                data-act="saveCredentials"
+              >
+                Test &amp; Save Credentials
+              </button>
             </div>
           </div>
 
           <div class="sec">
-            <h2>Instagram session &amp; Health</h2>
-            <div class="muted" style="margin-bottom: 8px">
-              Session status:
-              <b id="authstate" style="color: var(--text)">checking…</b>
+            <div class="sec-head">
+              <h2>Instagram session &amp; Health</h2>
+              <div class="sec-sub muted">
+                Session status:
+                <b id="authstate" class="status-strong">checking…</b>
+              </div>
             </div>
-            <div
-              style="
-                display: flex;
-                gap: 8px;
-                flex-wrap: wrap;
-                align-items: center;
-              "
-            >
+            <div class="btn-row">
               <button data-act="login">Log in / refresh session</button>
               <button class="danger" data-act="clearAuth">Clear session</button>
               <button data-act="health">Health check</button>
               <button data-act="sheetTest">Test Sheets</button>
-              <span
-                id="healthresult"
-                class="muted"
-                style="font-size: 12px"
-              ></span>
+              <span id="healthresult" class="muted health-result"></span>
             </div>
           </div>
 
           <div class="sec">
-            <h2>Storage &amp; Cloud synchronization</h2>
-            <div class="muted" style="font-size: 12px; margin-bottom: 8px">
-              Manage local database, backups, exports, and Cloudflare D1/R2
-              sync.
+            <div class="sec-head">
+              <h2>Storage &amp; Cloud synchronization</h2>
+              <div class="sec-sub muted">
+                Manage local database, backups, exports, and Cloudflare D1/R2
+                sync.
+              </div>
             </div>
-            <div style="display: flex; gap: 8px; flex-wrap: wrap">
+            <div class="btn-row">
               <button data-act="exportCsv">Export leads CSV</button>
               <button data-act="exportAccounts">Export accounts list</button>
               <button data-act="syncD1">Sync local DB to Cloudflare D1</button>
@@ -698,7 +687,7 @@
           <svg class="i" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6" /></svg>
           <span>Pipeline</span>
         </button>
-        <div style="min-width: 0; display: flex; flex-direction: column">
+        <div class="studio-title-block">
           <input
             class="titleinput"
             id="f-name"
@@ -719,22 +708,30 @@
           class="sm ghost"
           hidden
         ></button>
-        <button
-          class="sm win-btn"
-          data-act="studioWon"
-          id="b-studio-won"
-          title="Mark as Won (Closed Deal)"
-        >
-          ✓ Won
-        </button>
-        <button
-          class="sm ghost danger"
-          data-act="archiveLead"
-          id="b-studio-lost"
-          title="Archive lead as Lost"
-        >
-          ✕ Pass
-        </button>
+        <div class="studio-outcome-group">
+          <button
+            class="sm win-btn"
+            data-act="studioWon"
+            id="b-studio-won"
+            title="Mark as Won (Closed Deal)"
+          >
+            <svg class="i" viewBox="0 0 24 24">
+              <path d="M5 12l5 5 9-10" />
+            </svg>
+            <span>Won</span>
+          </button>
+          <button
+            class="sm ghost danger"
+            data-act="archiveLead"
+            id="b-studio-lost"
+            title="Archive lead as Lost"
+          >
+            <svg class="i" viewBox="0 0 24 24">
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+            <span>Pass</span>
+          </button>
+        </div>
         <div class="menu">
           <button
             class="iconbtn ghost"
@@ -766,10 +763,9 @@
             </button>
             <button data-act="instagram" id="m-ig">
               <svg class="i" viewBox="0 0 24 24">
-                <circle cx="12" cy="12" r="9" />
-                <path
-                  d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"
-                /></svg
+                <rect x="3" y="3" width="18" height="18" rx="5" />
+                <circle cx="12" cy="12" r="4" />
+                <circle cx="17.5" cy="6.5" r="1" fill="currentColor" /></svg
               >Instagram profile
             </button>
             <button data-act="copyPitch" id="m-pitch">
@@ -904,41 +900,17 @@
               ></iframe>
               <div class="device-loader" id="deviceloader" hidden>
                 <div class="loader-spinner"></div>
-                <div
-                  class="loader-handle"
-                  id="loaderhandle"
-                  style="font-weight: 700"
-                >
-                  @handle
-                </div>
-                <div
-                  class="loader-status"
-                  id="loaderstatus"
-                  style="font-size: 12px; color: var(--text)"
-                >
+                <div class="loader-handle" id="loaderhandle">@handle</div>
+                <div class="loader-status" id="loaderstatus">
                   Connecting to server…
                 </div>
-                <div
-                  class="loader-sub muted"
-                  id="loadersub"
-                  style="font-size: 11px"
-                >
+                <div class="loader-sub muted" id="loadersub">
                   Fetching mockup and assets
                 </div>
               </div>
-              <div
-                class="empty"
-                id="previewempty"
-                style="
-                  display: flex;
-                  flex-direction: column;
-                  align-items: center;
-                  justify-content: center;
-                  height: 100%;
-                "
-              >
+              <div class="empty preview-empty" id="previewempty">
                 <h3>No site yet</h3>
-                <p class="muted" style="margin-bottom: 16px">
+                <p class="muted">
                   Build this lead to render the live website mockup.
                 </p>
                 <button class="primary" data-act="rebuild" id="b-buildnow">
@@ -987,13 +959,13 @@
               <label class="field"
                 >Outreach stage
                 <select id="f-stage" data-field>
-                  <option value="new">new</option>
-                  <option value="built">built</option>
-                  <option value="recorded">recorded</option>
-                  <option value="sent">sent</option>
-                  <option value="replied">replied</option>
-                  <option value="won">won</option>
-                  <option value="lost">lost</option>
+                  <option value="new">New</option>
+                  <option value="built">Built</option>
+                  <option value="recorded">Recorded</option>
+                  <option value="sent">Sent</option>
+                  <option value="replied">Replied</option>
+                  <option value="won">Won</option>
+                  <option value="lost">Lost</option>
                 </select>
               </label>
               <label class="field"
@@ -1014,58 +986,43 @@
                 placeholder="Notes about this business, preferences, outreach status…"
               ></textarea>
             </label>
-            <div class="field">Instagram bio</div>
+            <div class="field-label">Instagram bio</div>
             <div class="biobox" id="biotext">
               Profile data appears after scraping.
             </div>
-            <div
-              style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px"
-            >
+            <div class="btn-row details-actions">
               <button class="sm ghost" data-act="whatsapp">
                 <svg class="i" viewBox="0 0 24 24">
                   <path d="M4 5h16v11H9l-5 4z" />
                 </svg>
-                WhatsApp
+                <span>WhatsApp</span>
               </button>
               <button class="sm ghost" data-act="instagram">
                 <svg class="i" viewBox="0 0 24 24">
-                  <circle cx="12" cy="12" r="9" />
-                  <path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18" />
+                  <rect x="3" y="3" width="18" height="18" rx="5" />
+                  <circle cx="12" cy="12" r="4" />
+                  <circle cx="17.5" cy="6.5" r="1" fill="currentColor" />
                 </svg>
-                Instagram
+                <span>Instagram</span>
               </button>
               <button class="sm ghost" data-act="unlockLead">
                 <svg class="i" viewBox="0 0 24 24">
                   <rect x="3" y="11" width="18" height="11" rx="2" />
                   <path d="M7 11V7a5 5 0 0110 0v4" />
                 </svg>
-                Unlock
+                <span>Unlock</span>
               </button>
             </div>
           </div>
 
           <div class="pane" id="pane-photos" hidden>
-            <div
-              class="muted"
-              style="font-size: 12px; margin-bottom: 8px"
-              id="photocount"
-            ></div>
+            <div class="muted photo-count" id="photocount"></div>
             <div class="photogrid" id="photos"></div>
           </div>
 
           <div class="pane" id="pane-revisions" hidden>
             <div class="thread" id="history"></div>
-            <div
-              class="muted"
-              style="
-                font-size: 11px;
-                font-weight: 600;
-                text-transform: uppercase;
-                margin: 8px 0 2px;
-              "
-            >
-              Revision output logs
-            </div>
+            <div class="field-label rev-log-label">Revision output logs</div>
             <div class="logbox" id="revisionlogs" aria-live="polite"></div>
             <div class="rev-composer">
               <textarea
@@ -1109,34 +1066,17 @@
             Desktop
           </button>
         </div>
-        <label
-          style="font-size: 12px; display: flex; align-items: center; gap: 6px"
-          >Quality
-          <select
-            id="pquality"
-            style="
-              padding: 4px 8px;
-              border-radius: 4px;
-              background: var(--bg-input);
-              border: 1px solid var(--line);
-              color: var(--text);
-            "
-          >
+        <label class="pcontrol"
+          ><span>Quality</span>
+          <select id="pquality" class="pselect">
             <option value="8000000">Standard</option>
             <option value="16000000" selected>High</option>
             <option value="40000000">Max</option>
           </select>
         </label>
-        <label
-          style="
-            font-size: 12px;
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            cursor: pointer;
-          "
-        >
-          <input type="checkbox" id="pauto" /> Auto-scroll
+        <label class="pcontrol pcontrol-toggle">
+          <input type="checkbox" id="pauto" class="switch" />
+          <span>Auto-scroll</span>
         </label>
         <button data-act="fullscreen" id="p-full">
           <svg class="i" viewBox="0 0 24 24">
@@ -1180,7 +1120,7 @@
       <div class="video-dialog">
         <div class="video-header">
           <span class="video-pill">REC</span>
-          <span id="v-title" style="font-weight: 700">@handle</span>
+          <span id="v-title" class="video-title">@handle</span>
           <div class="video-tabs" id="v-tabs"></div>
           <div class="spacer"></div>
           <button
@@ -1195,16 +1135,13 @@
         </div>
         <div class="video-viewport" id="v-viewport">
           <div class="video-placeholder" id="v-placeholder">
-            <div style="text-align: center">
-              <div class="loader-spinner" style="margin: 0 auto 12px"></div>
-              <div id="v-ph-title" style="font-weight: 700">
+            <div class="video-placeholder-inner">
+              <div class="v-placeholder-icon" id="v-ph-icon"></div>
+              <div class="loader-spinner v-placeholder-bar"></div>
+              <div id="v-ph-title" class="v-ph-title">
                 Loading demo recording…
               </div>
-              <div
-                class="muted"
-                id="v-ph-sub"
-                style="font-size: 12px; margin-top: 4px"
-              >
+              <div class="muted v-ph-sub" id="v-ph-sub">
                 Preparing video stream…
               </div>
             </div>
@@ -1213,7 +1150,7 @@
         </div>
         <div class="video-footer">
           <span class="muted" id="v-meta">Recorded video demo</span>
-          <span class="muted" style="margin-left: auto; font-size: 11px"
+          <span class="muted video-shortcuts"
             >Space: Play/Pause · ←/→: 5s · F: Fullscreen · Esc: Close</span
           >
           <div class="del-confirm-wrap" id="v-del-wrap">
@@ -1224,7 +1161,7 @@
               <span>Delete</span>
             </button>
             <div class="del-confirm-box" id="v-del-confirm" hidden>
-              <span style="font-size: 11px; color: var(--danger)"
+              <span class="del-confirm-text"
                 >Delete <b id="v-del-target"></b>?</span
               >
               <button class="sm danger" data-act="delConfirm" id="v-del-yes">
@@ -1259,70 +1196,122 @@
 
     <!-- First Launch / Cloud Setup Modal -->
     <div class="overlay center" id="setupov" hidden>
-      <div class="dialog" style="max-width: 540px; width: 90vw;" role="dialog" aria-modal="true">
+      <div class="dialog setup-dialog" role="dialog" aria-modal="true">
         <div class="body">
-          <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 8px;">
-            <svg class="i" viewBox="0 0 24 24" style="width: 26px; height: 26px; stroke: var(--accent);"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
-            <h2 style="margin: 0; font-size: 18px;">Connect Cloud Database</h2>
+          <div class="setup-head">
+            <svg class="i setup-icon" viewBox="0 0 24 24">
+              <path
+                d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"
+              />
+            </svg>
+            <h2>Connect Cloud Database</h2>
           </div>
-          <div class="muted" style="margin-bottom: 16px; font-size: 13px; line-height: 1.5;">
-            Welcome to Studio! Please enter your Cloudflare D1 credentials to connect to your shared team database. These will be saved locally so you won't need to enter them again.
+          <div class="muted setup-desc">
+            Welcome to Studio! Enter your Cloudflare D1 credentials to connect
+            to your shared team database. These are saved locally so you won't
+            need to enter them again.
           </div>
-          
-          <div style="display: flex; flex-direction: column; gap: 12px;">
-            <label class="field" style="display: flex; flex-direction: column; gap: 4px;">
-              <span>Cloudflare Account ID <span style="color: var(--danger)">*</span></span>
-              <input id="init-cf-account" placeholder="e.g. 7a8b9c..." autocomplete="off" />
+
+          <div class="setup-form">
+            <label class="field">
+              <span
+                >Cloudflare Account ID <span class="req-star">*</span></span
+              >
+              <input
+                id="init-cf-account"
+                placeholder="e.g. 7a8b9c..."
+                autocomplete="off"
+              />
             </label>
-            <label class="field" style="display: flex; flex-direction: column; gap: 4px;">
-              <span>D1 Database ID <span style="color: var(--danger)">*</span></span>
-              <input id="init-cf-database" placeholder="e.g. xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" autocomplete="off" />
+            <label class="field">
+              <span>D1 Database ID <span class="req-star">*</span></span>
+              <input
+                id="init-cf-database"
+                placeholder="e.g. xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+                autocomplete="off"
+              />
             </label>
-            <label class="field" style="display: flex; flex-direction: column; gap: 4px;">
-              <span>Cloudflare API Token <span style="color: var(--danger)">*</span></span>
-              <input id="init-cf-token" type="password" placeholder="D1 Read &amp; Write API Token" autocomplete="off" />
+            <label class="field">
+              <span
+                >Cloudflare API Token <span class="req-star">*</span></span
+              >
+              <input
+                id="init-cf-token"
+                type="password"
+                placeholder="D1 Read &amp; Write API Token"
+                autocomplete="off"
+              />
             </label>
-            <label class="field" style="display: flex; flex-direction: column; gap: 4px;">
+            <label class="field">
               <span>Your Name (for concurrency locking)</span>
-              <input id="init-cf-name" placeholder="e.g. Alex" autocomplete="off" />
+              <input
+                id="init-cf-name"
+                placeholder="e.g. Alex"
+                autocomplete="off"
+              />
             </label>
-            
-            <details style="margin-top: 4px; font-size: 13px;">
-              <summary style="cursor: pointer; color: var(--accent); font-weight: 500;">Optional: Cloudflare R2 Storage Keys</summary>
-              <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 10px; padding: 10px; background: var(--bg2); border-radius: 8px;">
-                <label class="field" style="display: flex; flex-direction: column; gap: 4px;">
+
+            <details class="setup-optional">
+              <summary>Optional: Cloudflare R2 Storage Keys</summary>
+              <div class="setup-optional-body">
+                <label class="field">
                   <span>R2 Bucket Name</span>
-                  <input id="init-r2-bucket" placeholder="e.g. websites" autocomplete="off" />
+                  <input
+                    id="init-r2-bucket"
+                    placeholder="e.g. websites"
+                    autocomplete="off"
+                  />
                 </label>
-                <label class="field" style="display: flex; flex-direction: column; gap: 4px;">
+                <label class="field">
                   <span>R2 Access Key ID</span>
-                  <input id="init-r2-access" placeholder="R2 Access Key ID" autocomplete="off" />
+                  <input
+                    id="init-r2-access"
+                    placeholder="R2 Access Key ID"
+                    autocomplete="off"
+                  />
                 </label>
-                <label class="field" style="display: flex; flex-direction: column; gap: 4px;">
+                <label class="field">
                   <span>R2 Secret Access Key</span>
-                  <input id="init-r2-secret" type="password" placeholder="R2 Secret Access Key" autocomplete="off" />
+                  <input
+                    id="init-r2-secret"
+                    type="password"
+                    placeholder="R2 Secret Access Key"
+                    autocomplete="off"
+                  />
                 </label>
               </div>
             </details>
           </div>
 
-          <div id="setup-err-msg" style="margin-top: 14px; padding: 8px 12px; background: rgba(239, 68, 68, 0.15); border: 1px solid var(--danger); border-radius: 6px; color: var(--danger); font-size: 13px;" hidden></div>
+          <div id="setup-err-msg" class="setup-err" hidden></div>
         </div>
-        <div class="actions" style="margin-top: 20px; display: flex; justify-content: space-between; align-items: center;">
-          <button id="btn-switch-local" type="button" class="sm ghost" style="color: var(--muted);" title="Run in offline mode using local SQLite">Use Offline Mode</button>
-          <div style="display: flex; gap: 10px;">
-            <button class="primary" id="btn-submit-setup">Connect &amp; Start</button>
+        <div class="actions setup-actions">
+          <button
+            id="btn-switch-local"
+            type="button"
+            class="sm ghost"
+            title="Run in offline mode using local SQLite"
+          >
+            Use Offline Mode
+          </button>
+          <div class="btn-row">
+            <button class="primary" id="btn-submit-setup">
+              Connect &amp; Start
+            </button>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- Global Custom Confirmation Dialog -->
+    <!-- Global Custom Confirmation & Prompt Dialog -->
     <div class="overlay center" id="dlgov" hidden>
       <div class="dialog" role="dialog" aria-modal="true">
         <div class="body">
           <h2 id="dlgtitle"></h2>
           <div class="muted" id="dlgbody"></div>
+          <div class="dlg-input-wrap" id="dlginputwrap" hidden>
+            <input id="dlginput" autocomplete="off" />
+          </div>
         </div>
         <div class="actions" id="dlgactions"></div>
       </div>
@@ -1332,20 +1321,30 @@
     <div class="floating-upload" id="floating-upload" hidden>
       <div class="floating-upload-top">
         <div class="floating-upload-info">
-          <span class="floating-upload-icon" id="floating-upload-icon">☁️</span>
-          <span class="floating-upload-title" id="floating-upload-title">Uploading recording…</span>
+          <span class="floating-upload-icon" id="floating-upload-icon">
+            <svg class="i" viewBox="0 0 24 24">
+              <path
+                d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"
+              />
+            </svg>
+          </span>
+          <span class="floating-upload-title" id="floating-upload-title"
+            >Uploading recording…</span
+          >
         </div>
         <span class="floating-upload-pct" id="floating-upload-pct">0%</span>
       </div>
       <div class="floating-upload-track">
         <div class="floating-upload-bar" id="floating-upload-bar"></div>
       </div>
-      <div class="floating-upload-stats" id="floating-upload-stats">0 MB / 0 MB</div>
+      <div class="floating-upload-stats" id="floating-upload-stats">
+        0 MB / 0 MB
+      </div>
     </div>
 
     <!-- Global Toast Container -->
     <div class="toasts" id="toasts" aria-live="polite"></div>
 
-    <script src="script.js?v=2"></script>
+    <script src="script.js?v=4"></script>
   </body>
 </html>

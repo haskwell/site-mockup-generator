@@ -274,7 +274,11 @@ const ICONS = {
   chat: '<path d="M4 5h16v11H9l-5 4z"/>',
   play: '<path d="M6 3l14 9-14 9z"/>',
   users:
-    '<path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/>',
+    '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+  instagram:
+    '<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/>',
+  bolt:
+    '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>',
   calendar:
     '<rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>',
   cloud:
@@ -323,12 +327,12 @@ function setTheme(t) {
   localStorage.setItem("studio-theme", t === "light" ? "light" : "dark");
   $("#nav-theme").innerHTML =
     ic(t === "light" ? "moon" : "sun") +
-    `<span>${t === "light" ? "Dark" : "Light"}</span>`;
+    `<span>${t === "light" ? "Dark mode" : "Light mode"}</span>`;
 }
 function setPalette(p) {
-  const v = ["studio", "ocean", "plum", "ember", "mono", "red"].includes(p)
+  const v = ["ocean", "studio", "plum", "ember", "mono", "red"].includes(p)
     ? p
-    : "studio";
+    : "ocean";
   document.documentElement.dataset.palette = v;
   localStorage.setItem("studio-palette", v);
   drawSwatches();
@@ -336,17 +340,17 @@ function setPalette(p) {
 function drawSwatches() {
   const cur = document.documentElement.dataset.palette;
   const cols = {
-    studio: "#d9ff73",
-    ocean: "#55d6d0",
-    plum: "#c7a0ff",
-    ember: "#ffae68",
-    mono: "#a6a6a6",
-    red: "#ff7b83",
+    ocean: "linear-gradient(180deg, #62ceff 0%, #1698f5 50%, #0062bd 100%)",
+    studio: "linear-gradient(180deg, #8ce650 0%, #4ac424 50%, #23820e 100%)",
+    plum: "linear-gradient(180deg, #c299ff 0%, #9258f5 50%, #5f24c9 100%)",
+    ember: "linear-gradient(180deg, #ffc266 0%, #fa8824 50%, #cc5200 100%)",
+    mono: "linear-gradient(180deg, #9cb8d1 0%, #6182a1 50%, #37536e 100%)",
+    red: "linear-gradient(180deg, #ff859b 0%, #f24162 50%, #b81232 100%)",
   };
   $("#swatches").innerHTML = Object.entries(cols)
     .map(
       ([k, c]) =>
-        `<button class="sw ${k === cur ? "on" : ""}" data-act="palette-set" data-p="${k}" style="background:${c};color:#111" aria-label="${k}">${k === cur ? ic("check") : ""}</button>`,
+        `<button class="sw ${k === cur ? "on" : ""}" data-act="palette-set" data-p="${k}" style="background:${c};color:#fff" aria-label="${k}">${k === cur ? ic("check") : ""}</button>`,
     )
     .join("");
 }
@@ -418,11 +422,32 @@ const avatarHtml = (l, style = "") =>
   `<div class="avatar" style="${style || `background:hsl(${hue(l.handle)} 45% 40%)`}">${esc(initial(l))}<img src="/media/${enc(S.st.batch)}/${enc(l.handle)}/pfp.jpg" alt="" loading="lazy" decoding="async" onerror="this.remove()" draggable="false" /></div>`;
 const stageOf = (l) => (STAGES.includes(l.stage) ? l.stage : "new");
 let dlgRes = null;
-function dlg(title, body, buttons) {
+function dlg(title, body, buttons, promptOpt = null) {
   return new Promise((res) => {
     dlgRes = res;
     $("#dlgtitle").textContent = title;
     $("#dlgbody").textContent = body;
+    const iw = $("#dlginputwrap");
+    const inp = $("#dlginput");
+    if (iw && inp) {
+      if (promptOpt) {
+        iw.hidden = false;
+        inp.value = promptOpt.value ?? "";
+        inp.placeholder = promptOpt.placeholder ?? "";
+        inp.onkeydown = (ev) => {
+          if (ev.key === "Enter") {
+            ev.preventDefault();
+            $("#dlgov").hidden = true;
+            iw.hidden = true;
+            dlgRes = null;
+            res(inp.value);
+          }
+        };
+      } else {
+        iw.hidden = true;
+        inp.onkeydown = null;
+      }
+    }
     const a = $("#dlgactions");
     a.innerHTML = "";
     buttons.forEach((b) => {
@@ -431,13 +456,19 @@ function dlg(title, body, buttons) {
       if (b.cls) el.className = b.cls;
       el.onclick = () => {
         $("#dlgov").hidden = true;
+        if (iw) iw.hidden = true;
         dlgRes = null;
-        res(b.value);
+        res(b.submitInput && inp ? inp.value : b.value);
       };
       a.append(el);
     });
     $("#dlgov").hidden = false;
-    a.querySelector("button:last-child")?.focus();
+    if (promptOpt && inp) {
+      inp.focus();
+      inp.select();
+    } else {
+      a.querySelector("button:last-child")?.focus();
+    }
   });
 }
 const confirmDlg = (t, b, ok) =>
@@ -445,6 +476,16 @@ const confirmDlg = (t, b, ok) =>
     { label: "Cancel", value: false },
     { label: ok, value: true, cls: "primary" },
   ]);
+const promptDlg = (t, b, defaultVal = "", okLabel = "Save", placeholder = "") =>
+  dlg(
+    t,
+    b,
+    [
+      { label: "Cancel", value: null },
+      { label: okLabel, value: true, cls: "primary", submitInput: true },
+    ],
+    { value: defaultVal, placeholder },
+  );
 const leadOf = (h) => S.st.leads.find((x) => x.handle === h) || { handle: h };
 const hasSite = () => !!(S.ld && S.ld.lead && S.ld.lead.site_path);
 
@@ -492,6 +533,7 @@ async function jobStatus() {
   } catch {}
   const a = S.job.active;
   $("#jobpill").classList.toggle("run", !!a);
+  if ($("#dot-batch")) $("#dot-batch").classList.toggle("run", !!S.job.batch_active);
   $("#jobtext").textContent = a
     ? S.job.batch_active
       ? `Running · ${(S.job.handles || []).length} queued`
@@ -578,7 +620,7 @@ function renderChips() {
       )
       .join("");
 }
-function cardHtml(l) {
+function cardHtml(l, today) {
   const h = esc(l.handle),
     picked = S.checked.has(l.handle);
   const fail =
@@ -599,8 +641,6 @@ function cardHtml(l) {
     ? `<button class="demo-badge sm" data-act="playCardRec" data-h="${h}" title="Watch video demo">${ic("play", 10)} Demo</button>`
     : "";
 
-  const _now = new Date();
-  const today = `${_now.getFullYear()}-${String(_now.getMonth() + 1).padStart(2, "0")}-${String(_now.getDate()).padStart(2, "0")}`;
   const isDueToday =
     l.follow_up &&
     l.follow_up <= today &&
@@ -637,8 +677,8 @@ function cardHtml(l) {
     <div class="card-actions">
       ${l.site_path ? `<button class="sm ghost card-btn" data-act="openPreviewTab" data-h="${h}" title="View website in new tab">${ic("external", 11)}<span>Site</span></button>` : ""}
       ${l.phone ? `<button class="sm ghost card-btn" data-act="cardWa" data-h="${h}" title="Open WhatsApp chat">${ic("chat", 11)}<span>WhatsApp</span></button>` : ""}
-      ${isPitchStage ? `<button class="sm win-btn card-btn" data-act="cardMarkWon" data-h="${h}" title="Mark as Won (Closed Deal)">✓ Won</button>` : ""}
-      ${isPitchStage ? `<button class="sm loss-btn card-btn" data-act="cardMarkLost" data-h="${h}" title="Archive as Lost">✕ Pass</button>` : ""}
+      ${isPitchStage ? `<button class="sm win-btn card-btn" data-act="cardMarkWon" data-h="${h}" title="Mark as Won (Closed Deal)">${ic("check", 11)}<span>Won</span></button>` : ""}
+      ${isPitchStage ? `<button class="sm loss-btn card-btn" data-act="cardMarkLost" data-h="${h}" title="Archive as Lost">${ic("x", 11)}<span>Pass</span></button>` : ""}
       <div class="menu" style="margin-left:auto">
         <button class="sm ghost card-btn" data-act="cardMenu" data-h="${h}" title="More lead actions" aria-label="More actions for ${h}">${ic("more", 11)}</button>
         <div class="menulist card-menulist" id="cardmenu-${h}" hidden>
@@ -691,6 +731,11 @@ function renderPipeline() {
     return;
   }
   if (S.layout === "board") {
+    const savedScrolls = {};
+    $$(".col[data-stage]", root).forEach((col) => {
+      const sc = $(".col-cards", col);
+      if (sc) savedScrolls[col.dataset.stage] = sc.scrollTop;
+    });
     root.innerHTML =
       `<div class="board">` +
       ACTIVE_STAGES.map((st) => {
@@ -702,11 +747,17 @@ function renderPipeline() {
                   <span class="n">${c.length}</span>
                 </div>
                 <div class="col-cards">
-                  ${c.map(cardHtml).join("") || '<div class="empty-drop">Drop lead here</div>'}
+                  ${c.map((l) => cardHtml(l, today)).join("") || '<div class="empty-drop">Drop lead here</div>'}
                 </div>
               </div>`;
       }).join("") +
       `</div>`;
+    $$(".col[data-stage]", root).forEach((col) => {
+      const sc = $(".col-cards", col);
+      if (sc && savedScrolls[col.dataset.stage]) {
+        sc.scrollTop = savedScrolls[col.dataset.stage];
+      }
+    });
   } else {
     root.innerHTML = rows.length
       ? `<div class="list-wrap"><div class="table-card"><table class="list"><thead><tr>${S.selmode ? '<th style="width:40px"></th>' : ""}<th>Lead</th><th>Status</th><th>Stage</th><th>Area</th><th>Phone</th></tr></thead><tbody>` +
@@ -959,7 +1010,7 @@ function closeStudio() {
   refresh(false);
 }
 function paintStudioChrome() {
-  $("#ic-back").innerHTML = ic("back");
+  $("#ic-back").innerHTML = lab("back", "Pipeline");
   $("#ic-more").innerHTML = ic("more");
   $("#presentbtn").innerHTML = lab("expand", "Present");
   $("#playrecbtn").innerHTML = lab("play", "Watch Demo");
@@ -972,7 +1023,7 @@ function paintStudioChrome() {
   $("#b-rev").innerHTML = lab("send", "Apply change");
   $("#m-rebuild").innerHTML = lab("refresh", "Rebuild site");
   $("#m-open").innerHTML = lab("ext", "Open in new tab");
-  $("#m-ig").innerHTML = lab("globe", "Instagram profile");
+  $("#m-ig").innerHTML = lab("instagram", "Instagram profile");
   $("#m-wa").innerHTML = lab("chat", "WhatsApp");
   $("#m-pitch").innerHTML = lab("copy", "Copy pitch");
   $("#m-path").innerHTML = lab("copy", "Copy site path");
@@ -1150,7 +1201,7 @@ function updateContactMenu() {
   const phone = hasPhone();
   $("#m-wa").hidden = !phone;
   $("#m-ig").hidden = phone;
-  $("#m-ig").innerHTML = lab("globe", "Open Instagram");
+  $("#m-ig").innerHTML = lab("instagram", "Open Instagram");
 }
 function drawPhotos() {
   const posts = S.ld.profile?.posts || [];
@@ -1831,7 +1882,9 @@ function renderUploadProgress({
           ? "Sending to Cloudflare R2…"
           : "Starting upload…";
     }
-    if (floatIcon) floatIcon.textContent = stage === "syncing_r2" ? "⚡" : "☁️";
+    if (floatIcon)
+      floatIcon.innerHTML =
+        stage === "syncing_r2" ? ic("bolt", 16) : ic("cloud", 16);
   } else if (stage === "complete") {
     if (pbarEl) {
       pbarEl.style.width = "100%";
@@ -1847,7 +1900,7 @@ function renderUploadProgress({
     }
     if (floatTitle) floatTitle.textContent = `Uploaded @${handle} to R2!`;
     if (floatStats) floatStats.textContent = "Sync complete";
-    if (floatIcon) floatIcon.textContent = "✅";
+    if (floatIcon) floatIcon.innerHTML = ic("check", 16);
 
     setTimeout(() => {
       if (pbar) pbar.hidden = true;
@@ -1869,7 +1922,7 @@ function renderUploadProgress({
     if (floatBar) floatBar.className = "floating-upload-bar error";
     if (floatTitle) floatTitle.textContent = "Upload failed";
     if (floatStats) floatStats.textContent = error || "Server upload failed";
-    if (floatIcon) floatIcon.textContent = "❌";
+    if (floatIcon) floatIcon.innerHTML = ic("x", 16);
 
     setTimeout(() => {
       if (pbar) pbar.hidden = true;
@@ -2413,7 +2466,13 @@ const A = {
     e.stopPropagation();
     const h = el.dataset.h;
     const cur = leadOf(h).price || "$499";
-    const p = prompt(`Enter quoted deal value for @${h}:`, cur);
+    const p = await promptDlg(
+      "Mark Deal Won",
+      `Enter quoted deal value for @${h}:`,
+      cur,
+      "Mark Won",
+      "e.g. $499",
+    );
     if (p !== null) {
       await putLeadFor(h, { stage: "won", price: p });
       toast(`@${h} marked as Won! Moved to Clients.`);
@@ -2439,7 +2498,13 @@ const A = {
     const h = S.sel;
     if (!h) return;
     const cur = $("#f-price")?.value || leadOf(h).price || "$499";
-    const p = prompt(`Enter quoted deal value for @${h}:`, cur);
+    const p = await promptDlg(
+      "Mark Deal Won",
+      `Enter quoted deal value for @${h}:`,
+      cur,
+      "Mark Won",
+      "e.g. $499",
+    );
     if (p !== null) {
       if ($("#f-price")) $("#f-price").value = p;
       await putLead({ stage: "won", price: p });
@@ -2465,7 +2530,11 @@ const A = {
     if (!m) return;
     const isHidden = m.hidden;
     $$(".card-menulist").forEach((x) => (x.hidden = true));
+    $$(".card.menu-open").forEach((c) => c.classList.remove("menu-open"));
     m.hidden = !isHidden;
+    if (!m.hidden) {
+      el.closest(".card")?.classList.add("menu-open");
+    }
   },
   cardCopyPitch: (el, e) => {
     e.stopPropagation();
@@ -2950,6 +3019,7 @@ document.addEventListener("click", (e) => {
   if (!e.target.closest(".menu")) {
     $("#smenu").hidden = true;
     $$(".card-menulist").forEach((m) => (m.hidden = true));
+    $$(".card.menu-open").forEach((c) => c.classList.remove("menu-open"));
   }
   if (!e.target.closest("#v-del-wrap")) resetDelConfirm();
   const el = e.target.closest("[data-act]");
@@ -2991,11 +3061,13 @@ document.addEventListener("keydown", async (e) => {
   }
   if (!$("#dlgov").hidden) {
     if (e.key === "Escape") {
+      const isPrompt = $("#dlginputwrap") && !$("#dlginputwrap").hidden;
       $("#dlgov").hidden = true;
+      if ($("#dlginputwrap")) $("#dlginputwrap").hidden = true;
       if (dlgRes) {
         const r = dlgRes;
         dlgRes = null;
-        r(false);
+        r(isPrompt ? null : false);
       }
     }
     return;
@@ -3134,6 +3206,14 @@ document.addEventListener("change", (e) => {
 // drag & drop between pipeline stages
 let dragH = null;
 let justDragged = false;
+let activeDropCol = null;
+
+function setActiveDropCol(c) {
+  if (activeDropCol === c) return;
+  if (activeDropCol) activeDropCol.classList.remove("over");
+  activeDropCol = c || null;
+  if (activeDropCol) activeDropCol.classList.add("over");
+}
 
 function getDropCol(target, clientX, clientY) {
   if (!target) return null;
@@ -3175,7 +3255,7 @@ document.addEventListener("dragstart", (e) => {
 document.addEventListener("dragend", (e) => {
   e.target.classList?.remove("dragging");
   $$(".card.dragging").forEach((x) => x.classList.remove("dragging"));
-  $$(".col.over").forEach((c) => c.classList.remove("over"));
+  setActiveDropCol(null);
   dragH = null;
   justDragged = true;
   setTimeout(() => {
@@ -3190,12 +3270,7 @@ document.addEventListener("dragover", (e) => {
     e.preventDefault();
     if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
   }
-  if (c) {
-    $$(".col.over").forEach((x) => x !== c && x.classList.remove("over"));
-    c.classList.add("over");
-  } else {
-    $$(".col.over").forEach((x) => x.classList.remove("over"));
-  }
+  setActiveDropCol(c);
 });
 
 document.addEventListener("drop", (e) => {
@@ -3203,7 +3278,7 @@ document.addEventListener("drop", (e) => {
   const c = getDropCol(e.target, e.clientX, e.clientY);
   const h = dragH || e.dataTransfer?.getData("text/plain");
   dragH = null;
-  $$(".col.over").forEach((x) => x.classList.remove("over"));
+  setActiveDropCol(null);
   $$(".card.dragging").forEach((x) => x.classList.remove("dragging"));
   if (!c || !h) return;
   e.preventDefault();
@@ -3309,9 +3384,9 @@ function initApp() {
 
   /* boot */
   setTheme(
-    localStorage.getItem("studio-theme") === "light" ? "light" : "dark",
+    localStorage.getItem("studio-theme") === "dark" ? "dark" : "light",
   );
-  setPalette(localStorage.getItem("studio-palette") || "studio");
+  setPalette(localStorage.getItem("studio-palette") || "ocean");
   paintStudioChrome();
   S.loadingBatch = true;
   $("#batch").disabled = true;
